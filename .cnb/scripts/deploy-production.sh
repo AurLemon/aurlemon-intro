@@ -73,7 +73,8 @@ extra="${RUN_PRODUCTION_INIT:-${RUN_USER_IDENTITY_MIGRATION:-false}}"
 [[ "$baseline" =~ ^(true|false)$ && "$extra" =~ ^(true|false)$ ]] || exit 2
 
 remote=/opt/deploy/bin/deploy
-root="/www/wwwroot/$app"
+root=$(ssh deploy-host "$remote root $app")
+[[ $root == "/srv/apps/$app" || $root == "/www/wwwroot/$app" ]] || exit 1
 ssh deploy-host "$remote prepare $app $release"
 # Reuse identical files locally without hard-linking writable release data.
 echo 'Uploading release'
