@@ -514,7 +514,7 @@
 				"chooseImage": "Choose image file",
 				"noFileSelected": "No file selected",
 				"keepCurrentImage": "Use current image",
-				"imageHint": "WebP, AVIF, PNG or JPEG/JPG, up to 3MB. Leave empty to use the default site avatar.",
+				"imageHint": "Supports SVG, WebP, AVIF, PNG and JPEG/JPG up to 3MB. Bitmap images are converted to WebP. The default site avatar is used when no image is uploaded.",
 				"disableIconRounded": "Disable icon rounded corners"
 			},
 			"createTitle": "Add friend link",
@@ -534,7 +534,13 @@
 				"tooLong": "{field} must be {max} characters or fewer."
 			},
 			"ownerPlaceholder": "Enter a username to look up the account",
-			"ownerProfileUnavailable": "Linux DO profile details are unavailable. The site will link to {'@'}{username}; please verify the username."
+			"ownerProfileUnavailable": "Linux DO profile details are unavailable. The site will link to {'@'}{username}; please verify the username.",
+			"icon": {
+				"auto": "Automatically update site icon",
+				"fetch": "Fetch site icon",
+				"refresh": "Update icon",
+				"updated": "Icon updated"
+			}
 		},
 		"errors": {
 			"generic": "The request did not complete. Please try again later.",
@@ -595,13 +601,15 @@
 			"invalidOauthProvider": "That sign-in provider is not supported.",
 			"siteUrlNotConfigured": "The public site URL is not configured, so this action is temporarily unavailable.",
 			"accountDisabled": "This account has been disabled.",
-			"unsupportedFriendLinkImageFormat": "Only WebP, AVIF, PNG and JPEG/JPG images are accepted. GIF, SVG and other files are not supported.",
+			"unsupportedFriendLinkImageFormat": "Only safe SVG, WebP, AVIF, PNG and JPEG/JPG images are accepted. GIF and other files are not supported.",
 			"invalidFriendLinkIconRounded": "The icon corner setting is invalid.",
 			"invalidFriendLinkOwner": "Enter a valid GitHub or Linux DO username.",
 			"friendLinkOwnerNotFound": "User not found. Check the username.",
 			"friendLinkOwnerLookupFailed": "Could not look up the account. Please try again later.",
 			"invalidImageProxyUrl": "The image URL is invalid.",
-			"imageProxyFailed": "The image could not be loaded."
+			"imageProxyFailed": "The image could not be loaded.",
+			"friendLinkIconFetchFailed": "Could not fetch the site icon",
+			"invalidFriendLinkIconSetting": "Invalid site icon setting"
 		}
 	},
 	"meta": {

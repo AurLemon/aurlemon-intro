@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { SaxesParser } from 'saxes'
 import {
 	FRIEND_LINK_IMAGE_MAX_BYTES,
 	getFriendLinkImageMime,
@@ -47,6 +48,46 @@ export const ensureValidUrl = (value: unknown, message: string): string => {
 	}
 }
 
+// Parse without serializing so accepted SVGs retain their original bytes.
+const validateFriendLinkSvg = (bytes: Buffer) => {
+	const reject = (): never => {
+		throw new Error('Invalid SVG')
+	}
+	const parser = new SaxesParser({ xmlns: true })
+	let root = true
+	const checkStyle = (value: string) => {
+		const css = value.replace(/url\(\s*["']?#[\w.:-]+["']?\s*\)/gi, '')
+		if (/@import|url\s*\(/i.test(css)) reject()
+	}
+	parser.on('doctype', reject)
+	parser.on('processinginstruction', reject)
+	parser.on('opentag', (tag) => {
+		if (
+			root &&
+			(tag.local !== 'svg' || tag.uri !== 'http://www.w3.org/2000/svg')
+		)
+			reject()
+		root = false
+		if (
+			/^(script|foreignobject|iframe|object|embed|animate.*|set)$/i.test(
+				tag.local,
+			)
+		)
+			reject()
+		for (const { local, value } of Object.values(tag.attributes)) {
+			if (
+				/^on/i.test(local) ||
+				(/^(href|src)$/i.test(local) && !value.trimStart().startsWith('#'))
+			)
+				reject()
+			checkStyle(value)
+		}
+	})
+	parser.on('text', checkStyle)
+	parser.on('cdata', checkStyle)
+	parser.write(new TextDecoder('utf-8', { fatal: true }).decode(bytes)).close()
+}
+
 export const ensureImageBase64 = async (value: unknown): Promise<string> => {
 	const fail = (statusMessage: string): never => {
 		throw createError({ statusCode: 400, statusMessage })
@@ -57,7 +98,7 @@ export const ensureImageBase64 = async (value: unknown): Promise<string> => {
 	if (normalized.length > Math.ceil(FRIEND_LINK_IMAGE_MAX_BYTES / 3) * 4 + 64)
 		return fail('IMAGE_TOO_LARGE')
 	const match = normalized.match(
-		/^data:(image\/(?:webp|avif|png|jpeg|jpg));base64,([A-Za-z0-9+/]+={0,2})$/i,
+		/^data:(image\/(?:svg\+xml|webp|avif|png|jpeg|jpg));base64,([A-Za-z0-9+/]+={0,2})$/i,
 	)
 	if (!match) return fail('UNSUPPORTED_FRIEND_LINK_IMAGE_FORMAT')
 	const bytes = Buffer.from(match[2]!, 'base64')
@@ -74,6 +115,10 @@ export const ensureImageBase64 = async (value: unknown): Promise<string> => {
 	)
 		return fail('UNSUPPORTED_FRIEND_LINK_IMAGE_FORMAT')
 	try {
+		if (mime === 'image/svg+xml') {
+			validateFriendLinkSvg(bytes)
+			return `data:image/svg+xml;base64,${bytes.toString('base64')}`
+		}
 		const image = await sharp(bytes)
 			.rotate()
 			.resize({ width: 256, height: 256, fit: 'outside' })

@@ -34,6 +34,9 @@ interface FriendLinkPayload extends FriendLinkOwnerPayload {
 	url: string
 	desc: string
 	imageBase64?: string | null
+	autoUpdateIcon?: boolean
+	iconUpdatedAt?: Date | null
+	iconAttemptedAt?: Date | null
 }
 
 const isUniqueConstraintError = (error: unknown): boolean =>
@@ -378,6 +381,8 @@ export const listAdminFriendLinkItems = async (): Promise<
 			desc: item.desc,
 			imageBase64: resolveFriendLinkImage(item.imageBase64),
 			iconRounded: item.iconRounded,
+			autoUpdateIcon: item.autoUpdateIcon,
+			iconUpdatedAt: item.iconUpdatedAt?.toISOString() ?? null,
 			createdAt: item.createdAt.toISOString(),
 			applicantUsername:
 				item.origin === 'APPLICATION'
@@ -571,6 +576,9 @@ export const createFriendLinkDirectly = async (
 				url: payload.url,
 				desc: payload.desc,
 				imageBase64: resolveFriendLinkImage(payload.imageBase64),
+				autoUpdateIcon: payload.autoUpdateIcon,
+				iconUpdatedAt: payload.iconUpdatedAt,
+				iconAttemptedAt: payload.iconAttemptedAt,
 				createdByGithubLogin: legacyLogin,
 				approvedByGithubLogin: legacyLogin,
 				createdByUserId: currentUser.id,
@@ -631,12 +639,15 @@ export const updateFriendLinkByAdmin = async (
 			where: { id: friendLinkId },
 			data: {
 				iconRounded: payload.iconRounded,
+				autoUpdateIcon: payload.autoUpdateIcon,
 				...ownerChanges,
 				name: payload.name,
 				url: payload.url,
 				desc: payload.desc,
 				...(payload.url !== current.url
 					? {
+							iconAttemptedAt: null,
+							iconUpdatedAt: null,
 							desktopCoverImage: null,
 							mobileCoverImage: null,
 							desktopCoverAt: null,
@@ -708,4 +719,19 @@ export const deleteFriendLinkByAdmin = async (
 		deletedByUsername: currentUser.username,
 		deletedAt: new Date().toISOString(),
 	})
+}
+
+export const updateFriendLinkAutoIcon = async (
+	id: string,
+	autoUpdateIcon: boolean,
+): Promise<void> => {
+	const result = await prisma.friendLink.updateMany({
+		where: { id, isActive: true },
+		data: { autoUpdateIcon },
+	})
+	if (!result.count)
+		throw createError({
+			statusCode: 404,
+			statusMessage: 'FRIEND_LINK_NOT_FOUND',
+		})
 }

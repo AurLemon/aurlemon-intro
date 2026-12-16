@@ -287,6 +287,9 @@ model FriendLink {
   desc                  String
   imageBase64           String
   iconRounded           Boolean                @default(true)
+  autoUpdateIcon        Boolean                @default(false)
+  iconUpdatedAt         DateTime?
+  iconAttemptedAt       DateTime?
   ownerUserId           String?
   ownerGithubLogin      String?
   ownerLinuxDoUsername  String?

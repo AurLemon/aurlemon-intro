@@ -1,5 +1,8 @@
 import { normalizeOwnerUsername } from '~/server/services/friend-link-owner.service'
-import { updateFriendLinkByAdmin } from '~/server/services/friend-link.service'
+import {
+	updateFriendLinkByAdmin,
+	updateFriendLinkAutoIcon,
+} from '~/server/services/friend-link.service'
 import { requireAdminUser } from '~/server/utils/user-auth'
 import {
 	ensureNonEmptyString,
@@ -25,8 +28,24 @@ export default defineEventHandler(async (event) => {
 			statusMessage: 'INVALID_FRIEND_LINK_ICON_ROUNDED',
 		})
 
+	if (
+		body?.autoUpdateIcon !== undefined &&
+		typeof body.autoUpdateIcon !== 'boolean'
+	)
+		throw createError({
+			statusCode: 400,
+			statusMessage: 'INVALID_FRIEND_LINK_ICON_SETTING',
+		})
+	if (
+		body?.autoUpdateIcon !== undefined &&
+		Object.keys(body).every((key) => key === 'autoUpdateIcon')
+	) {
+		await updateFriendLinkAutoIcon(friendLinkId, body.autoUpdateIcon)
+		return { ok: true }
+	}
 	await updateFriendLinkByAdmin(friendLinkId, currentUser, {
 		iconRounded: body?.iconRounded,
+		autoUpdateIcon: body?.autoUpdateIcon,
 		name: ensureNonEmptyString(body?.name, 'INVALID_FRIEND_LINK_NAME', 120),
 		url: ensureValidUrl(body?.url, 'INVALID_FRIEND_LINK_URL'),
 		desc: ensureNonEmptyString(body?.desc, 'INVALID_FRIEND_LINK_DESC', 300),

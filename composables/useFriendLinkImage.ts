@@ -41,14 +41,20 @@ export const useFriendLinkImage = () => {
 		if (file.size > FRIEND_LINK_IMAGE_MAX_BYTES) {
 			throw { statusMessage: 'IMAGE_TOO_LARGE' }
 		}
-		const mime = getFriendLinkImageMime(
-			new Uint8Array(await file.slice(0, 256).arrayBuffer()),
-		)
+		const bytes = new Uint8Array(await file.arrayBuffer())
+		const mime = getFriendLinkImageMime(bytes)
 		const declaredMime = file.type
 			.toLowerCase()
 			.replace('image/jpg', 'image/jpeg')
 		if (!mime || (declaredMime && declaredMime !== mime))
 			throw { statusMessage: 'UNSUPPORTED_FRIEND_LINK_IMAGE_FORMAT' }
+
+		if (mime === 'image/svg+xml') {
+			let binary = ''
+			for (let i = 0; i < bytes.length; i += 8192)
+				binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
+			return `data:image/svg+xml;base64,${btoa(binary)}`
+		}
 
 		const image = await loadImageElement(file)
 		const width = image.naturalWidth

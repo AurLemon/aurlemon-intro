@@ -1,3 +1,4 @@
+import { fetchFriendLinkIcon } from '~/server/utils/friend-link-icon'
 import prisma from '~/lib/prisma'
 import type { Prisma } from '~/generated/prisma/client'
 import type {
@@ -284,7 +285,7 @@ export const requestFriendLinkCoverRefresh = async (
 }
 
 const refreshCovers = async () => {
-	if (stopping || !getFriendLinkBrowserPath()) return
+	if (stopping) return
 	const { intervalDays } = await getFriendLinkCoverSettings()
 	const links = await prisma.friendLink.findMany({
 		where: { isActive: true },
@@ -295,6 +296,10 @@ const refreshCovers = async () => {
 			mobileCoverImage: true,
 			desktopCoverAt: true,
 			mobileCoverAt: true,
+			updatedAt: true,
+			autoUpdateIcon: true,
+			iconUpdatedAt: true,
+			iconAttemptedAt: true,
 		},
 	})
 	for (const link of links) {
@@ -316,7 +321,43 @@ const refreshCovers = async () => {
 		// Failed automatic captures retry the next day, rather than on every tick.
 		const retryDue =
 			!cover.attemptedAt || Date.parse(cover.attemptedAt) + DAY <= Date.now()
-		if (!requested && (!intervalDays || !stale || !retryDue)) continue
+		const coverDue = Boolean(requested || (intervalDays && stale && retryDue))
+		const lastAttempt = link.iconAttemptedAt?.getTime() ?? 0
+		const lastSuccess = link.iconUpdatedAt?.getTime() ?? 0
+		const browser = getFriendLinkBrowserPath()
+		const iconDue =
+			link.autoUpdateIcon &&
+			intervalDays &&
+			lastAttempt + DAY <= Date.now() &&
+			(!lastSuccess ||
+				lastAttempt > lastSuccess ||
+				(browser
+					? stale && retryDue
+					: lastSuccess + intervalDays * DAY <= Date.now()))
+		if (iconDue) {
+			const iconAttemptedAt = new Date()
+			const where = {
+				id: link.id,
+				url: link.url,
+				isActive: true,
+				autoUpdateIcon: true,
+				updatedAt: link.updatedAt,
+			}
+			try {
+				const imageBase64 = await fetchFriendLinkIcon(link.url)
+				await prisma.friendLink.updateMany({
+					where,
+					data: { imageBase64, iconAttemptedAt, iconUpdatedAt: new Date() },
+				})
+			} catch (error) {
+				await prisma.friendLink.updateMany({ where, data: { iconAttemptedAt } })
+				console.warn('FRIEND_LINK_ICON_REFRESH_FAILED', {
+					id: link.id,
+					error: error instanceof Error ? error.message : String(error),
+				})
+			}
+		}
+		if (!coverDue || !browser) continue
 		const attemptedAt = new Date().toISOString()
 		const next: CoverSnapshot = { ...cover, attemptedAt, failed: false }
 		const data: Prisma.FriendLinkUpdateManyMutationInput = {}

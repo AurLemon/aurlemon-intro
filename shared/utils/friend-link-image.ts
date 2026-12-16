@@ -1,6 +1,6 @@
 export const FRIEND_LINK_IMAGE_MAX_BYTES = 3 * 1024 * 1024
 export const FRIEND_LINK_IMAGE_ACCEPT =
-	'image/webp,image/avif,image/png,image/jpeg,.webp,.avif,.png,.jpeg,.jpg'
+	'image/svg+xml,image/webp,image/avif,image/png,image/jpeg,.svg,.webp,.avif,.png,.jpeg,.jpg'
 
 const ascii = (bytes: Uint8Array, start: number, end: number): string =>
 	String.fromCharCode(...bytes.subarray(start, end))
@@ -24,5 +24,15 @@ export const getFriendLinkImageMime = (bytes: Uint8Array): string | null => {
 			if (['avif', 'avis'].includes(ascii(bytes, i, i + 4))) return 'image/avif'
 		}
 	}
+	let text = new TextDecoder()
+		.decode(bytes)
+		.trimStart()
+		.replace(/^<\?xml[^>]*>\s*/, '')
+	while (text.startsWith('<!--')) {
+		const end = text.indexOf('-->')
+		if (end < 0) return null
+		text = text.slice(end + 3).trimStart()
+	}
+	if (/^<svg(?:\s|>)/.test(text)) return 'image/svg+xml'
 	return null
 }

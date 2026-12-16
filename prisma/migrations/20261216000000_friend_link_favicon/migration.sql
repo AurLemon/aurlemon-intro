@@ -1,0 +1,3 @@
+ALTER TABLE "FriendLink" ADD COLUMN "autoUpdateIcon" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "FriendLink" ADD COLUMN "iconUpdatedAt" DATETIME;
+ALTER TABLE "FriendLink" ADD COLUMN "iconAttemptedAt" DATETIME;

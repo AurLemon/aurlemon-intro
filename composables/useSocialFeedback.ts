@@ -1,4 +1,7 @@
 const ERROR_KEY_MAP: Record<string, string> = {
+	FRIEND_LINK_ICON_FETCH_FAILED: 'social.errors.friendLinkIconFetchFailed',
+	INVALID_FRIEND_LINK_ICON_SETTING:
+		'social.errors.invalidFriendLinkIconSetting',
 	AUTH_REQUIRED: 'social.errors.authRequired',
 	ADMIN_REQUIRED: 'social.errors.adminRequired',
 	SITE_ALREADY_LIKED: 'social.errors.siteAlreadyLiked',

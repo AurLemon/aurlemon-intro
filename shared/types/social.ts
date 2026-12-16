@@ -317,6 +317,8 @@ export interface FriendLinkApplicant {
 }
 
 export interface AdminFriendLinkListItem {
+	autoUpdateIcon?: boolean
+	iconUpdatedAt?: string | null
 	ownerGithubLogin: string | null
 	ownerLinuxDoUsername: string | null
 	id: string

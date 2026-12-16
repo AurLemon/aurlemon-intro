@@ -217,6 +217,32 @@
 							</div>
 						</div>
 						<div class="flex flex-wrap items-center gap-1">
+							<div
+								v-if="item.type === 'friend-link'"
+								class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"
+							>
+								<USwitch
+									:model-value="item.autoUpdateIcon ?? false"
+									:label="t('social.friendLinks.icon.auto')"
+									@update:model-value="setAutoUpdateIcon(item, $event)"
+								/>
+								<span v-if="item.iconUpdatedAt"
+									><span>{{ t('social.friendLinks.icon.updated') }}</span>
+									<time :datetime="item.iconUpdatedAt">{{
+										formatCoverDate(item.iconUpdatedAt)
+									}}</time></span
+								>
+								<UButton
+									size="xs"
+									color="neutral"
+									variant="ghost"
+									icon="i-lucide-image-down"
+									:loading="refreshingIcon === item.id"
+									:disabled="refreshingIcon !== null"
+									@click="refreshIcon(item)"
+									>{{ t('social.friendLinks.icon.refresh') }}</UButton
+								>
+							</div>
 							<div class="ml-auto flex items-center gap-1">
 								<UButton
 									v-if="item.type === 'pending-application'"
@@ -378,7 +404,7 @@
 							class="hidden"
 							@change="handleFileChange"
 						/>
-						<div class="flex min-w-0 items-center gap-3">
+						<div class="flex min-w-0 flex-wrap items-center gap-3">
 							<UButton
 								size="sm"
 								color="neutral"
@@ -386,10 +412,21 @@
 								icon="i-lucide-image-plus"
 								class="shrink-0"
 								:loading="processingImage"
+								:disabled="fetchingFormIcon"
 								@click="openFilePicker"
 							>
 								{{ t('social.friendLinks.fields.chooseImage') }}
 							</UButton>
+							<UButton
+								size="sm"
+								color="neutral"
+								variant="soft"
+								icon="i-lucide-image-down"
+								:loading="fetchingFormIcon"
+								:disabled="processingImage || !form.url.trim()"
+								@click="fetchFormIcon"
+								>{{ t('social.friendLinks.icon.fetch') }}</UButton
+							>
 							<p
 								class="min-w-0 text-xs leading-5 [overflow-wrap:anywhere]"
 								:class="
@@ -418,6 +455,10 @@
 						/>
 					</UFormField>
 					<USwitch
+						v-if="!editingApplicationId"
+						v-model="form.autoUpdateIcon"
+						:label="t('social.friendLinks.icon.auto')" />
+					<USwitch
 						v-if="editingLinkId"
 						:model-value="!form.iconRounded"
 						:label="t('social.friendLinks.fields.disableIconRounded')"
@@ -433,7 +474,10 @@
 				<UButton
 					:loading="saving"
 					:disabled="
-						processingImage || ownerGithubPending || ownerLinuxDoPending
+						fetchingFormIcon ||
+						processingImage ||
+						ownerGithubPending ||
+						ownerLinuxDoPending
 					"
 					color="primary"
 					type="submit"
@@ -612,6 +656,7 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const selectedImageName = ref('')
 const imageErrorKey = ref('')
 const processingImage = ref(false)
+const fetchingFormIcon = ref(false)
 const editingLinkId = ref<string | null>(null)
 const editingApplicationId = ref<string | null>(null)
 const currentUser = computed(() => auth.user.value)
@@ -626,6 +671,7 @@ interface AdminFriendLinkFormState {
 	desc: string
 	imageBase64: string
 	iconRounded: boolean
+	autoUpdateIcon: boolean
 }
 const adminFormId = useId()
 const adminForm = useTemplateRef('adminForm')
@@ -639,6 +685,7 @@ const form = reactive<AdminFriendLinkFormState>({
 	desc: '',
 	imageBase64: '',
 	iconRounded: true,
+	autoUpdateIcon: false,
 })
 
 const validate = (state: AdminFriendLinkFormState): FormError[] => {
@@ -713,6 +760,7 @@ const resetForm = () => {
 	form.desc = ''
 	form.imageBase64 = ''
 	form.iconRounded = true
+	form.autoUpdateIcon = false
 	selectedImageName.value = ''
 }
 
@@ -732,6 +780,56 @@ const startCreate = () => {
 const isFocused = (item: AdminFriendLinkListItem) =>
 	item.id === focusedApplicationId.value ||
 	item.application?.id === focusedApplicationId.value
+const fetchFormIcon = async () => {
+	if (!form.url.trim()) return
+	const url = form.url
+	fetchingFormIcon.value = true
+	try {
+		const result = await $fetch<{ imageBase64: string }>(
+			'/api/friend-links/admin/icon',
+			{ method: 'POST', body: { url: form.url } },
+		)
+		if (form.url !== url) return
+		imageErrorKey.value = ''
+		adminForm.value?.clear('imageBase64')
+		form.imageBase64 = result.imageBase64
+		selectedImageName.value = t('social.friendLinks.icon.fetch')
+	} catch (error) {
+		showError(error)
+	} finally {
+		fetchingFormIcon.value = false
+	}
+}
+const setAutoUpdateIcon = async (
+	item: AdminFriendLinkListItem,
+	value: boolean,
+) => {
+	try {
+		await $fetch(`/api/friend-links/admin/links/${item.id}`, {
+			method: 'PATCH',
+			body: { autoUpdateIcon: value },
+		})
+		item.autoUpdateIcon = value
+	} catch (error) {
+		showError(error)
+	}
+}
+const refreshIcon = async (item: AdminFriendLinkListItem) => {
+	refreshingIcon.value = item.id
+	try {
+		await $fetch('/api/friend-links/admin/icon', {
+			method: 'POST',
+			body: { id: item.id },
+		})
+		await loadItems()
+		emit('updated')
+	} catch (error) {
+		showError(error)
+	} finally {
+		refreshingIcon.value = null
+	}
+}
+
 const loadItems = async () => {
 	if (!auth.user.value?.isAdmin) {
 		return
@@ -776,6 +874,7 @@ const coverStateIcons: Record<FriendLinkCoverState['status'], string> = {
 }
 const coverAdmin = ref<FriendLinkCoverAdminResponse | null>(null)
 const refreshingCover = ref<string | null>(null)
+const refreshingIcon = ref<string | null>(null)
 const coversById = computed(
 	() => new Map(coverAdmin.value?.items.map((item) => [item.id, item]) ?? []),
 )
@@ -843,6 +942,7 @@ const handleFileChange = async (event: Event) => {
 	processingImage.value = true
 	try {
 		form.imageBase64 = await normalizeImage(file)
+		form.autoUpdateIcon = false
 		selectedImageName.value = file.name
 	} catch (error) {
 		input.value = ''
@@ -892,6 +992,7 @@ const startEdit = (item: AdminFriendLinkListItem) => {
 	form.desc = item.desc
 	form.imageBase64 = item.imageBase64
 	form.iconRounded = item.iconRounded ?? true
+	form.autoUpdateIcon = item.autoUpdateIcon ?? false
 	selectedImageName.value = t('social.friendLinks.fields.keepCurrentImage')
 }
 
@@ -936,6 +1037,7 @@ const remove = async (friendLinkId: string) => {
 const save = async () => {
 	if (
 		saving.value ||
+		fetchingFormIcon.value ||
 		processingImage.value ||
 		ownerGithubPending.value ||
 		ownerLinuxDoPending.value
@@ -976,6 +1078,7 @@ const save = async () => {
 				method: 'PATCH',
 				body: {
 					iconRounded: form.iconRounded,
+					autoUpdateIcon: form.autoUpdateIcon,
 					ownerGithubLogin: form.ownerGithubLogin,
 					ownerLinuxDoUsername: form.ownerLinuxDoUsername,
 					name: form.name,
@@ -992,6 +1095,7 @@ const save = async () => {
 			await $fetch('/api/friend-links/admin/create', {
 				method: 'POST',
 				body: {
+					autoUpdateIcon: form.autoUpdateIcon,
 					ownerGithubLogin: form.ownerGithubLogin,
 					ownerLinuxDoUsername: form.ownerLinuxDoUsername,
 					name: form.name,

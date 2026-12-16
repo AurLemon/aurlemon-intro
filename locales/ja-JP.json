@@ -514,7 +514,7 @@
 				"chooseImage": "画像ファイルを選択",
 				"noFileSelected": "未選択",
 				"keepCurrentImage": "現在の画像を使用",
-				"imageHint": "WebP・AVIF・PNG・JPEG/JPG、最大3MB。未選択の場合は既定のサイトアバターを表示します。",
+				"imageHint": "SVG・WebP・AVIF・PNG・JPEG/JPG（最大3MB）に対応。ビットマップはWebPに変換され、未アップロード時は既定のサイトアバターを使用します。",
 				"disableIconRounded": "アイコンの角丸を無効にする"
 			},
 			"createTitle": "リンクを追加",
@@ -534,7 +534,13 @@
 				"tooLong": "{field}は{max}文字以内で入力してください。"
 			},
 			"ownerPlaceholder": "ユーザー名を入力すると自動検索します",
-			"ownerProfileUnavailable": "Linux DO のプロフィールを取得できません。{'@'}{username} に連携します。ユーザー名を確認してください。"
+			"ownerProfileUnavailable": "Linux DO のプロフィールを取得できません。{'@'}{username} に連携します。ユーザー名を確認してください。",
+			"icon": {
+				"auto": "サイトアイコンを自動更新",
+				"fetch": "サイトアイコンを取得",
+				"refresh": "アイコンを更新",
+				"updated": "アイコン更新日時"
+			}
 		},
 		"errors": {
 			"generic": "リクエストは完了しませんでした。あとでもう一度試してください。",
@@ -595,13 +601,15 @@
 			"invalidOauthProvider": "このログインサービスはサポートされていません。",
 			"siteUrlNotConfigured": "公開サイト URL が未設定のため、この操作は一時的に利用できません。",
 			"accountDisabled": "このアカウントは無効化されています。",
-			"unsupportedFriendLinkImageFormat": "WebP・AVIF・PNG・JPEG/JPG画像のみ対応しています。GIF・SVGやその他のファイルは選択できません。",
+			"unsupportedFriendLinkImageFormat": "安全なSVG・WebP・AVIF・PNG・JPEG/JPG画像に対応しています。GIFやその他のファイルは選択できません。",
 			"invalidFriendLinkIconRounded": "アイコンの角丸設定が不正です。",
 			"invalidFriendLinkOwner": "有効な GitHub または Linux DO のユーザー名を入力してください。",
 			"friendLinkOwnerNotFound": "ユーザーが見つかりません。ユーザー名を確認してください。",
 			"friendLinkOwnerLookupFailed": "アカウントを検索できませんでした。後ほど再試行してください。",
 			"invalidImageProxyUrl": "画像の URL が無効です。",
-			"imageProxyFailed": "画像を読み込めませんでした。"
+			"imageProxyFailed": "画像を読み込めませんでした。",
+			"friendLinkIconFetchFailed": "サイトアイコンを取得できませんでした",
+			"invalidFriendLinkIconSetting": "サイトアイコン設定が無効です"
 		}
 	},
 	"meta": {

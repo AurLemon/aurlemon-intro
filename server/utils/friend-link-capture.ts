@@ -40,7 +40,7 @@ for (const [address, prefix] of [
 	blocked.addSubnet(address, prefix, 'ipv6')
 
 // Check redirects and subresources as well as the approved site's initial URL.
-export const assertPublicCaptureUrl = async (value: string): Promise<void> => {
+export const resolvePublicCaptureAddresses = async (value: string) => {
 	const url = new URL(value)
 	if (
 		!['http:', 'https:'].includes(url.protocol) ||
@@ -62,6 +62,11 @@ export const assertPublicCaptureUrl = async (value: string): Promise<void> => {
 	) {
 		throw new Error('Screenshot URL must resolve to a public address.')
 	}
+	return addresses
+}
+
+export const assertPublicCaptureUrl = async (value: string) => {
+	await resolvePublicCaptureAddresses(value)
 }
 
 export const captureFriendLinkCover = async (
