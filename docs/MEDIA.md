@@ -43,7 +43,7 @@ COS_MEDIA_PREFIX=intro
 
 COS 上传只在 CNB 执行，使用现有 `HydCraft/hydcraft-secrets` 的 `aurlemon-intro-deploy.yml`，凭据变量为 `COS_MEDIA_SECRET_ID`、`COS_MEDIA_SECRET_KEY`、`COS_MEDIA_REGION` 和 `COS_MEDIA_BUCKET`，前缀及公共地址由本项目流水线显式设置。示例见 `.cnb/examples/aurlemon-intro-deploy.example.yml`。公共地址的路径必须与上传前缀一致，脚本会校验。
 
-LFS 使用 GitHub 与 CNB 各自的存储及 Git 认证，不需要 COS 密钥或自建 LFS 地址。GitHub Actions 沿用仓库变量 `CNB_REPOSITORY_SLUG` 与 Secrets `CNB_TOKEN`、`CNB_API_TOKEN`，COS 凭据只保存在 CNB secrets 中。
+LFS 使用 GitHub 与 CNB 各自的存储及 Git 认证，不需要 COS 密钥或自建 LFS 地址。GitHub Actions 沿用仓库变量 `CNB_REPOSITORY_SLUG` 与 Secret `CNB_TOKEN`（代码读写和触发构建权限，填写原始令牌），COS 凭据只保存在 CNB secrets 中。
 
 ## 媒体增量发布
 
