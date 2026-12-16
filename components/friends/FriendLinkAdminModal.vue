@@ -216,87 +216,70 @@
 								</div>
 							</div>
 						</div>
-						<div class="flex flex-wrap items-center gap-1">
-							<div
-								v-if="item.type === 'friend-link'"
-								class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"
+						<div class="flex flex-wrap items-center justify-end gap-1">
+							<UButton
+								v-if="item.type === 'pending-application'"
+								size="xs"
+								color="primary"
+								:loading="approvingId === item.id"
+								@click="approve(item.id)"
+								>{{ t('social.actions.approve') }}</UButton
 							>
-								<USwitch
-									:model-value="item.autoUpdateIcon ?? false"
-									:label="t('social.friendLinks.icon.auto')"
-									@update:model-value="setAutoUpdateIcon(item, $event)"
-								/>
-								<span v-if="item.iconUpdatedAt"
-									><span>{{ t('social.friendLinks.icon.updated') }}</span>
-									<time :datetime="item.iconUpdatedAt">{{
-										formatCoverDate(item.iconUpdatedAt)
-									}}</time></span
-								>
-								<UButton
-									size="xs"
-									color="neutral"
-									variant="ghost"
-									icon="i-lucide-image-down"
-									:loading="refreshingIcon === item.id"
-									:disabled="refreshingIcon !== null"
-									@click="refreshIcon(item)"
-									>{{ t('social.friendLinks.icon.refresh') }}</UButton
-								>
-							</div>
-							<div class="ml-auto flex items-center gap-1">
-								<UButton
-									v-if="item.type === 'pending-application'"
-									size="xs"
-									color="primary"
-									:loading="approvingId === item.id"
-									@click="approve(item.id)"
-									>{{ t('social.actions.approve') }}</UButton
-								>
-								<UButton
-									v-else
-									size="xs"
-									color="neutral"
-									variant="ghost"
-									icon="i-lucide-refresh-cw"
-									:aria-label="t('social.friendLinks.covers.refresh')"
-									:disabled="
-										!coverAdmin?.browserAvailable ||
-										coversById.get(item.id)?.status === 'queued'
-									"
-									:loading="
-										refreshingCover === item.id ||
-										coversById.get(item.id)?.status === 'queued'
-									"
-									@click="refreshCovers(item.id)"
-								/>
-								<UButton
-									v-if="item.application"
-									size="xs"
-									color="neutral"
-									variant="ghost"
-									@click="applicationItem = item"
-									>{{ t('social.friendLinks.applicationInfo') }}</UButton
-								>
-								<UButton
-									size="xs"
-									color="neutral"
-									variant="ghost"
-									@click="startEdit(item)"
-									>{{ t('social.actions.edit') }}</UButton
-								>
-								<UButton
-									size="xs"
-									color="error"
-									variant="ghost"
-									:loading="deletingId === item.id"
-									@click="
-										item.type === 'pending-application'
-											? removeApplication(item.id)
-											: remove(item.id)
-									"
-									>{{ t('social.actions.delete') }}</UButton
-								>
-							</div>
+							<UButton
+								v-else
+								size="xs"
+								color="neutral"
+								variant="ghost"
+								icon="i-lucide-refresh-cw"
+								:label="t('social.friendLinks.covers.refresh')"
+								:disabled="
+									!coverAdmin?.browserAvailable ||
+									coversById.get(item.id)?.status === 'queued'
+								"
+								:loading="
+									refreshingCover === item.id ||
+									coversById.get(item.id)?.status === 'queued'
+								"
+								@click="refreshCovers(item.id)"
+							/>
+							<UButton
+								v-if="item.type === 'friend-link'"
+								size="xs"
+								color="neutral"
+								variant="ghost"
+								icon="i-lucide-image-down"
+								:loading="refreshingIcon === item.id"
+								:disabled="refreshingIcon !== null"
+								@click="refreshIcon(item)"
+								>{{ t('social.friendLinks.icon.refresh') }}</UButton
+							>
+							<UButton
+								v-if="item.application"
+								size="xs"
+								color="neutral"
+								variant="ghost"
+								@click="applicationItem = item"
+								>{{ t('social.friendLinks.applicationInfo') }}</UButton
+							>
+							<UButton
+								size="xs"
+								color="neutral"
+								variant="ghost"
+								@click="startEdit(item)"
+								>{{ t('social.actions.edit') }}</UButton
+							>
+							<UButton
+								size="xs"
+								color="error"
+								variant="ghost"
+								:loading="deletingId === item.id"
+								@click="
+									item.type === 'pending-application'
+										? removeApplication(item.id)
+										: remove(item.id)
+								"
+								>{{ t('social.actions.delete') }}</UButton
+							>
 						</div>
 					</article>
 				</div>
@@ -385,87 +368,108 @@
 						v-if="formOpen"
 						v-model="form.ownerGithubLogin"
 						provider="GITHUB"
-						@pending="ownerGithubPending = $event" />
+						@pending="ownerGithubPending = $event"
+					/>
 					<FriendLinkOwnerInput
 						v-if="formOpen"
 						v-model="form.ownerLinuxDoUsername"
 						provider="LINUX_DO"
-						@pending="ownerLinuxDoPending = $event" />
-					<UFormField
-						name="imageBase64"
-						:label="t('social.friendLinks.fields.image')"
-						:help="t('social.friendLinks.fields.imageHint')"
-						:error="imageErrorKey ? t(imageErrorKey) : undefined"
-					>
-						<input
-							ref="fileInputRef"
-							type="file"
-							:accept="FRIEND_LINK_IMAGE_ACCEPT"
-							class="hidden"
-							@change="handleFileChange"
-						/>
-						<div class="flex min-w-0 flex-wrap items-center gap-3">
-							<UButton
-								size="sm"
-								color="neutral"
-								variant="soft"
-								icon="i-lucide-image-plus"
-								class="shrink-0"
-								:loading="processingImage"
-								:disabled="fetchingFormIcon"
-								@click="openFilePicker"
-							>
-								{{ t('social.friendLinks.fields.chooseImage') }}
-							</UButton>
-							<UButton
-								size="sm"
-								color="neutral"
-								variant="soft"
-								icon="i-lucide-image-down"
-								:loading="fetchingFormIcon"
-								:disabled="processingImage || !form.url.trim()"
-								@click="fetchFormIcon"
-								>{{ t('social.friendLinks.icon.fetch') }}</UButton
-							>
-							<p
-								class="min-w-0 text-xs leading-5 [overflow-wrap:anywhere]"
+						@pending="ownerLinuxDoPending = $event"
+					/>
+					<div class="space-y-3">
+						<UFormField
+							name="imageBase64"
+							:label="t('social.friendLinks.fields.image')"
+							:error="imageErrorKey ? t(imageErrorKey) : undefined"
+						>
+							<input
+								ref="fileInputRef"
+								type="file"
+								:accept="FRIEND_LINK_IMAGE_ACCEPT"
+								class="hidden"
+								@change="handleFileChange"
+							/>
+							<div class="flex min-w-0 flex-wrap items-center gap-3">
+								<UButton
+									size="sm"
+									color="neutral"
+									variant="soft"
+									icon="i-lucide-image-plus"
+									class="shrink-0"
+									:loading="processingImage"
+									:disabled="fetchingFormIcon"
+									@click="openFilePicker"
+								>
+									{{ t('social.friendLinks.fields.chooseImage') }}
+								</UButton>
+								<UButton
+									size="sm"
+									color="neutral"
+									variant="soft"
+									icon="i-lucide-image-down"
+									:loading="fetchingFormIcon"
+									:disabled="processingImage || !form.url.trim()"
+									@click="fetchFormIcon"
+									>{{ t('social.friendLinks.icon.fetch') }}</UButton
+								>
+								<p
+									class="min-w-0 text-xs leading-5 [overflow-wrap:anywhere]"
+									:class="
+										selectedImageName
+											? 'text-slate-500 dark:text-slate-400'
+											: 'text-slate-400 dark:text-slate-500'
+									"
+								>
+									{{
+										selectedImageName ||
+										t('social.friendLinks.fields.noFileSelected')
+									}}
+								</p>
+							</div>
+							<SkeletonImage
+								v-if="form.imageBase64"
+								:src="form.imageBase64"
+								alt=""
+								class="mt-3 h-20 w-20 overflow-hidden"
+								image-class="size-full object-cover"
 								:class="
-									selectedImageName
-										? 'text-slate-500 dark:text-slate-400'
-										: 'text-slate-400 dark:text-slate-500'
+									form.iconRounded
+										? 'rounded-xl border border-slate-300/80 dark:border-slate-600/80'
+										: 'rounded-none border border-transparent'
 								"
+							/>
+						</UFormField>
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<USwitch
+								v-model="form.autoUpdateIcon"
+								size="sm"
+								:disabled="processingImage"
+								:label="t('social.friendLinks.icon.auto')"
+							/>
+							<USwitch
+								v-if="editingLinkId"
+								size="sm"
+								:model-value="!form.iconRounded"
+								:label="t('social.friendLinks.fields.disableIconRounded')"
+								@update:model-value="form.iconRounded = !$event"
+							/>
+							<p
+								v-if="editingLinkId && editingIconUpdatedAt"
+								class="text-xs text-muted"
 							>
-								{{
-									selectedImageName ||
-									t('social.friendLinks.fields.noFileSelected')
-								}}
+								{{ t('social.friendLinks.icon.updated') }}
+								<time :datetime="editingIconUpdatedAt">{{
+									formatCoverDate(editingIconUpdatedAt)
+								}}</time>
 							</p>
 						</div>
-						<SkeletonImage
-							v-if="form.imageBase64"
-							:src="form.imageBase64"
-							alt="preview"
-							class="mt-3 h-20 w-20 overflow-hidden"
-							image-class="size-full object-cover"
-							:class="
-								form.iconRounded
-									? 'rounded-xl border border-slate-300/80 dark:border-slate-600/80'
-									: 'rounded-none border border-transparent'
-							"
-						/>
-					</UFormField>
-					<USwitch
-						v-if="!editingApplicationId"
-						v-model="form.autoUpdateIcon"
-						:label="t('social.friendLinks.icon.auto')" />
-					<USwitch
-						v-if="editingLinkId"
-						:model-value="!form.iconRounded"
-						:label="t('social.friendLinks.fields.disableIconRounded')"
-						@update:model-value="
-							form.iconRounded = !$event
-						" /></UForm></AnimatedModalBody
-		></template>
+						<p class="text-xs leading-5 text-muted">
+							{{ t('social.friendLinks.fields.imageHint') }}
+						</p>
+					</div>
+				</UForm></AnimatedModalBody
+			></template
+		>
 		<template #footer>
 			<div class="flex w-full justify-end gap-2">
 				<UButton color="neutral" variant="ghost" @click="cancelEdit">{{
@@ -551,6 +555,17 @@
 							</dt>
 							<dd class="whitespace-pre-wrap [overflow-wrap:anywhere]">
 								{{ applicationItem.application.desc }}
+							</dd>
+						</div>
+						<div
+							v-if="applicationItem.application.autoUpdateIcon"
+							class="flex items-center gap-1.5 text-xs"
+						>
+							<dt>{{ t('social.friendLinks.fields.image') }}</dt>
+							<dd class="flex items-center gap-1">
+								<UIcon name="i-lucide-check" />{{
+									t('social.friendLinks.icon.auto')
+								}}
 							</dd>
 						</div>
 						<div
@@ -674,6 +689,12 @@ interface AdminFriendLinkFormState {
 	autoUpdateIcon: boolean
 }
 const adminFormId = useId()
+const editingIconUpdatedAt = computed(
+	() =>
+		items.value.find(
+			(item) => item.type === 'friend-link' && item.id === editingLinkId.value,
+		)?.iconUpdatedAt,
+)
 const adminForm = useTemplateRef('adminForm')
 const formErrorAlert = useTemplateRef('formErrorAlert')
 const formErrorKey = ref('')
@@ -798,20 +819,6 @@ const fetchFormIcon = async () => {
 		showError(error)
 	} finally {
 		fetchingFormIcon.value = false
-	}
-}
-const setAutoUpdateIcon = async (
-	item: AdminFriendLinkListItem,
-	value: boolean,
-) => {
-	try {
-		await $fetch(`/api/friend-links/admin/links/${item.id}`, {
-			method: 'PATCH',
-			body: { autoUpdateIcon: value },
-		})
-		item.autoUpdateIcon = value
-	} catch (error) {
-		showError(error)
 	}
 }
 const refreshIcon = async (item: AdminFriendLinkListItem) => {
@@ -1060,6 +1067,7 @@ const save = async () => {
 				{
 					method: 'POST',
 					body: {
+						autoUpdateIcon: form.autoUpdateIcon,
 						ownerGithubLogin: form.ownerGithubLogin,
 						ownerLinuxDoUsername: form.ownerLinuxDoUsername,
 						name: form.name,

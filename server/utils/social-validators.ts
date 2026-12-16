@@ -130,6 +130,16 @@ export const ensureImageBase64 = async (value: unknown): Promise<string> => {
 	}
 }
 
+export const ensureOptionalAutoUpdateIcon = (
+	value: unknown,
+): boolean | undefined => {
+	if (value === undefined || typeof value === 'boolean') return value
+	throw createError({
+		statusCode: 400,
+		statusMessage: 'INVALID_FRIEND_LINK_ICON_SETTING',
+	})
+}
+
 export const ensureOptionalImageBase64 = async (
 	value: unknown,
 ): Promise<string | null> => {

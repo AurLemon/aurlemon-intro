@@ -139,66 +139,76 @@
 								:placeholder="t('social.friendLinks.fields.notePlaceholder')"
 							/>
 						</UFormField>
-						<UFormField
-							v-slot="{ error }"
-							name="imageBase64"
-							:help="t('social.friendLinks.fields.imageHint')"
-							:ui="{ error: 'friend-form-error' }"
-							:label="t('social.friendLinks.fields.image')"
-							:error="imageErrorKey ? t(imageErrorKey) : undefined"
-						>
-							<input
-								ref="fileInputRef"
-								type="file"
-								:accept="FRIEND_LINK_IMAGE_ACCEPT"
-								class="hidden"
-								@change="handleFileChange"
-							/>
-							<div class="flex min-w-0 items-center gap-3">
-								<UButton
-									size="sm"
-									color="neutral"
-									variant="soft"
-									icon="i-lucide-image-plus"
-									class="shrink-0"
-									data-image-picker
-									:aria-invalid="Boolean(error)"
-									:loading="processingImage"
-									@click="openFilePicker"
-								>
-									{{ t('social.friendLinks.fields.chooseImage') }}
-								</UButton>
-								<UButton
-									v-if="form.imageBase64 || imageErrorKey"
-									color="neutral"
-									variant="ghost"
-									icon="i-lucide-x"
-									:aria-label="t('social.actions.delete')"
-									:disabled="processingImage"
-									@click="clearImage"
+						<div class="space-y-3">
+							<UFormField
+								v-slot="{ error }"
+								name="imageBase64"
+								:ui="{ error: 'friend-form-error' }"
+								:label="t('social.friendLinks.fields.image')"
+								:error="imageErrorKey ? t(imageErrorKey) : undefined"
+							>
+								<input
+									ref="fileInputRef"
+									type="file"
+									:accept="FRIEND_LINK_IMAGE_ACCEPT"
+									class="hidden"
+									@change="handleFileChange"
 								/>
-								<p
-									class="min-w-0 text-xs leading-5 [overflow-wrap:anywhere]"
-									:class="
-										selectedImageName
-											? 'text-slate-500 dark:text-slate-400'
-											: 'text-slate-400 dark:text-slate-500'
-									"
-								>
-									{{
-										selectedImageName ||
-										t('social.friendLinks.fields.noFileSelected')
-									}}
-								</p>
-							</div>
-							<SkeletonImage
-								v-if="form.imageBase64"
-								:src="form.imageBase64"
-								alt="preview"
-								class="mt-3 h-20 w-20 overflow-hidden rounded-xl"
-								image-class="size-full object-cover"
+								<div class="flex min-w-0 flex-wrap items-center gap-3">
+									<UButton
+										size="sm"
+										color="neutral"
+										variant="soft"
+										icon="i-lucide-image-plus"
+										class="shrink-0"
+										data-image-picker
+										:aria-invalid="Boolean(error)"
+										:loading="processingImage"
+										@click="openFilePicker"
+									>
+										{{ t('social.friendLinks.fields.chooseImage') }}
+									</UButton>
+									<UButton
+										v-if="form.imageBase64 || imageErrorKey"
+										color="neutral"
+										variant="ghost"
+										icon="i-lucide-x"
+										:aria-label="t('social.actions.delete')"
+										:disabled="processingImage"
+										@click="clearImage"
+									/>
+									<p
+										class="min-w-0 text-xs leading-5 [overflow-wrap:anywhere]"
+										:class="
+											selectedImageName
+												? 'text-slate-500 dark:text-slate-400'
+												: 'text-slate-400 dark:text-slate-500'
+										"
+									>
+										{{
+											selectedImageName ||
+											t('social.friendLinks.fields.noFileSelected')
+										}}
+									</p>
+								</div>
+								<SkeletonImage
+									v-if="form.imageBase64"
+									:src="form.imageBase64"
+									alt=""
+									class="mt-3 h-20 w-20 overflow-hidden rounded-xl"
+									image-class="size-full object-cover"
+								/>
+							</UFormField>
+							<USwitch
+								v-model="form.autoUpdateIcon"
+								size="sm"
+								:disabled="processingImage"
+								:label="t('social.friendLinks.icon.autoAfterApproval')"
 							/>
-						</UFormField>
+							<p class="text-xs leading-5 text-muted">
+								{{ t('social.friendLinks.fields.imageHint') }}
+							</p>
+						</div>
 					</UForm>
 				</div>
 			</AnimatedModalBody>
@@ -247,6 +257,7 @@ interface ApplicationFormState {
 	desc: string
 	note: string
 	imageBase64: string
+	autoUpdateIcon: boolean
 }
 const formId = useId()
 const applicationForm = useTemplateRef('applicationForm')
@@ -264,6 +275,7 @@ const form = reactive<ApplicationFormState>({
 	desc: '',
 	note: '',
 	imageBase64: '',
+	autoUpdateIcon: false,
 })
 
 const validate = (state: ApplicationFormState): FormError[] => {
@@ -349,6 +361,7 @@ const resetForm = () => {
 	form.url = ''
 	form.desc = ''
 	form.note = ''
+	form.autoUpdateIcon = false
 }
 
 const handleFileChange = async (event: Event) => {
@@ -364,6 +377,7 @@ const handleFileChange = async (event: Event) => {
 	applicationForm.value?.clear('imageBase64')
 	try {
 		form.imageBase64 = await normalizeImage(file)
+		form.autoUpdateIcon = false
 		selectedImageName.value = file.name
 	} catch (error) {
 		clearImage()
@@ -396,6 +410,7 @@ const submit = async () => {
 				name: form.name,
 				url: form.url,
 				desc: form.desc,
+				autoUpdateIcon: form.autoUpdateIcon,
 				note: form.note.trim() || null,
 				imageBase64:
 					typeof form.imageBase64 === 'string' &&

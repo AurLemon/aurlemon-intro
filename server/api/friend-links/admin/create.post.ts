@@ -5,6 +5,7 @@ import { requireAdminUser } from '~/server/utils/user-auth'
 import {
 	ensureNonEmptyString,
 	ensureOptionalImageBase64,
+	ensureOptionalAutoUpdateIcon,
 	ensureValidUrl,
 } from '~/server/utils/social-validators'
 
@@ -12,19 +13,12 @@ export default defineEventHandler(async (event) => {
 	const currentUser = await requireAdminUser(event)
 	const body = await readBody(event)
 
-	if (
-		body?.autoUpdateIcon !== undefined &&
-		typeof body.autoUpdateIcon !== 'boolean'
-	)
-		throw createError({
-			statusCode: 400,
-			statusMessage: 'INVALID_FRIEND_LINK_ICON_SETTING',
-		})
+	const autoUpdateIcon = ensureOptionalAutoUpdateIcon(body?.autoUpdateIcon)
 	const url = ensureValidUrl(body?.url, 'INVALID_FRIEND_LINK_URL')
 	let imageBase64 = await ensureOptionalImageBase64(body?.imageBase64)
-	const iconAttemptedAt = body?.autoUpdateIcon ? new Date() : null
+	const iconAttemptedAt = autoUpdateIcon ? new Date() : null
 	let iconUpdatedAt: Date | null = null
-	if (body?.autoUpdateIcon && !imageBase64) {
+	if (autoUpdateIcon && !imageBase64) {
 		try {
 			imageBase64 = await fetchFriendLinkIcon(url)
 			iconUpdatedAt = iconAttemptedAt
@@ -35,7 +29,7 @@ export default defineEventHandler(async (event) => {
 		}
 	}
 	await createFriendLinkDirectly(currentUser, {
-		autoUpdateIcon: body?.autoUpdateIcon,
+		autoUpdateIcon,
 		name: ensureNonEmptyString(body?.name, 'INVALID_FRIEND_LINK_NAME', 120),
 		url,
 		desc: ensureNonEmptyString(body?.desc, 'INVALID_FRIEND_LINK_DESC', 300),

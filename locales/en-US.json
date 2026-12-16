@@ -537,6 +537,7 @@
 			"ownerProfileUnavailable": "Linux DO profile details are unavailable. The site will link to {'@'}{username}; please verify the username.",
 			"icon": {
 				"auto": "Automatically update site icon",
+				"autoAfterApproval": "Automatically update the site icon after approval",
 				"fetch": "Fetch site icon",
 				"refresh": "Update icon",
 				"updated": "Icon updated"

@@ -110,9 +110,11 @@ ACG 与音乐条目额外保存 `title`、`author` 数组、`category`、`href`�
 
 ## 友链图片上传
 
-- `shared/utils/friend-link-image.ts` 统一允许的格式、文件选择器 `accept`、3 MiB 大小上限和内容签名识别；申请与管理共用 `useFriendLinkImage`，只允许 WebP、AVIF、PNG、JPEG/JPG。前端同时检查实际文件头与声明 MIME，拒绝 GIF、SVG、非图片及伪装类型，再沿用 Canvas 转静态 WebP 的流程。
-- 服务端 `ensureOptionalImageBase64` / `ensureImageBase64` 为异步校验，所有调用必须 `await`。没有图片返回 null；提供非空但不合法的图片必须报错，不能静默当成未上传。服务端检查 Data URL、Base64、解码后的大小和真实图片签名，并用 sharp 完整解码、处理方向、按原有短边 256px 规则输出静态 WebP，不依赖浏览器校验或 MIME 前缀。格式、内容和大小错误分别沿用英语错误 code，并映射到图片字段。
+- `shared/utils/friend-link-image.ts` 统一允许的格式、文件选择器 `accept`、3 MiB 大小上限和内容签名识别；申请与管理共用 `useFriendLinkImage`，允许 SVG、WebP、AVIF、PNG、JPEG/JPG。前端检查文件头与声明 MIME，拒绝 GIF、非图片及伪装类型。SVG 经服务端解析校验后保留原格式，位图沿用 Canvas 转静态 WebP 的流程。
+- 服务端 `ensureOptionalImageBase64` / `ensureImageBase64` 为异步校验，所有调用必须 `await`。没有图片返回 null；提供非空但不合法的图片必须报错，不能静默当成未上传。服务端检查 Data URL、Base64、解码后的大小和真实图片签名，对位图用 sharp 完整解码、处理方向、按原有短边 256px 规则输出静态 WebP，不依赖浏览器校验或 MIME 前缀。格式、内容和大小错误分别沿用英语错误 code，并映射到图片字段。
 - 未上传时由前端 Nuxt UI `UAvatar` 按站名默认兜底，不生成新的 SVG 字母占位图。存储字段保持原有 string，缺图存空串，不做 Schema 迁移；读取历史由项目生成的字母 SVG 时按缺图展示，不批量改写既有图片数据。
+
+- 申请时只保存自动更新偏好，默认关闭。直接审批沿用申请值，编辑审批可覆盖，保留原申请记录。审批通过后由现有定时任务按设置更新图标。手动上传会关闭自动更新，可重新开启。
 
 ## 友链截图封面
 

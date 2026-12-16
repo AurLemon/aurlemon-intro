@@ -297,6 +297,7 @@ export interface FriendLinkApplicationItem {
 	desc: string
 	note: string | null
 	imageBase64: string
+	autoUpdateIcon: boolean
 	applicantUsername: string
 	status: 'pending' | 'approved' | 'rejected' | 'expired'
 	expiresAt: string

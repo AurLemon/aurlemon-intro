@@ -71,6 +71,7 @@ const mapApplication = (item: {
 	desc: string
 	note: string | null
 	imageBase64: string
+	autoUpdateIcon: boolean
 	applicantGithubLogin: string
 	status: FriendLinkApplicationStatus
 	expiresAt: Date
@@ -86,6 +87,7 @@ const mapApplication = (item: {
 	desc: item.desc,
 	note: item.note,
 	imageBase64: resolveFriendLinkImage(item.imageBase64),
+	autoUpdateIcon: item.autoUpdateIcon,
 	applicantUsername: item.applicant?.username ?? item.applicantGithubLogin,
 	status: item.status,
 	expiresAt: item.expiresAt.toISOString(),
@@ -190,6 +192,7 @@ export const submitFriendLinkApplication = async (
 		url: string
 		desc: string
 		note?: string | null
+		autoUpdateIcon?: boolean
 		imageBase64?: string | null
 	},
 ): Promise<void> => {
@@ -239,6 +242,7 @@ export const submitFriendLinkApplication = async (
 					desc: payload.desc,
 					note: payload.note?.trim() || null,
 					imageBase64: resolveFriendLinkImage(payload.imageBase64),
+					autoUpdateIcon: payload.autoUpdateIcon,
 					applicantGithubLogin: legacyLogin,
 					applicantUserId: currentUser.id,
 					expiresAt: new Date(
@@ -355,6 +359,7 @@ export const listAdminFriendLinkItems = async (): Promise<
 		...pendingApplications.map((item): AdminFriendLinkListItem => ({
 			id: item.id,
 			type: 'pending-application',
+			autoUpdateIcon: item.autoUpdateIcon,
 			...ownerLogins({ owner: item.applicant }),
 			origin: 'application',
 			name: item.name,
@@ -433,6 +438,7 @@ export const approveFriendLinkApplication = async (
 			})
 		}
 		const next = {
+			autoUpdateIcon: payload?.autoUpdateIcon ?? pending.autoUpdateIcon,
 			name: payload?.name ?? pending.name,
 			url: payload?.url ?? pending.url,
 			desc: payload?.desc ?? pending.desc,

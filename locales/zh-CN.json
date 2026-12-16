@@ -537,6 +537,7 @@
 			"ownerProfileUnavailable": "暂时无法读取 Linux DO 资料，将按 {'@'}{username} 关联，请确认用户名。",
 			"icon": {
 				"auto": "自动更新站点图标",
+				"autoAfterApproval": "审核通过后自动更新站点图标",
 				"fetch": "获取站点图标",
 				"refresh": "更新图标",
 				"updated": "图标更新于"

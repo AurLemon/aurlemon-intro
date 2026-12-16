@@ -325,6 +325,7 @@ model FriendLinkApplication {
   desc                  String
   note                  String?
   imageBase64           String
+  autoUpdateIcon        Boolean                     @default(false)
   applicantGithubLogin  String
   status                FriendLinkApplicationStatus @default(pending)
   expiresAt             DateTime

@@ -4,6 +4,7 @@ import { requireAdminUser } from '~/server/utils/user-auth'
 import {
 	ensureNonEmptyString,
 	ensureOptionalImageBase64,
+	ensureOptionalAutoUpdateIcon,
 	ensureValidUrl,
 } from '~/server/utils/social-validators'
 
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
 						'INVALID_FRIEND_LINK_DESC',
 						300,
 					),
+					autoUpdateIcon: ensureOptionalAutoUpdateIcon(body?.autoUpdateIcon),
 					imageBase64: await ensureOptionalImageBase64(body.imageBase64),
 					ownerGithubLogin:
 						body?.ownerGithubLogin === undefined
