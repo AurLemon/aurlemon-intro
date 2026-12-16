@@ -20,6 +20,7 @@ export default defineNuxtConfig({
 	compatibilityDate: '2024-04-03',
 	ssr: true,
 	devtools: { enabled: false },
+	ignore: ['.claude/worktrees/**'],
 	nitro: {
 		serverAssets: [
 			{ baseName: 'capture-fonts', dir: './assets/fonts' },
@@ -254,6 +255,9 @@ export default defineNuxtConfig({
 		'katex/dist/katex.min.css',
 	],
 	vite: {
+		server: {
+			watch: { ignored: ['**/.claude/worktrees/**'] },
+		},
 		plugins: [
 			createMediaUrlPlugin({
 				rootDir: process.cwd(),
